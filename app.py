@@ -2,7 +2,9 @@ import os
 import re
 import subprocess
 import tempfile
+import textwrap
 import threading
+from collections import Counter
 
 import imageio_ffmpeg
 import streamlit as st
@@ -36,10 +38,37 @@ POWER = {"never", "always", "stop", "secret", "mistake", "truth", "why", "how",
          "best", "worst", "money", "fear", "life", "love", "change", "start",
          "now", "today", "win", "fail", "success", "time"}
 
+NICHES = {
+    "Motivation": ["#motivation", "#mindset", "#success"],
+    "Business": ["#business", "#entrepreneur", "#money"],
+    "Education": ["#education", "#learnontiktok", "#studytips"],
+    "Fitness": ["#fitness", "#gym", "#health"],
+    "Faith": ["#faith", "#inspiration", "#hope"],
+    "Other": ["#shorts", "#reels", "#viral"],
+}
+
+STOP = set("about after again because before being could doing every going gonna "
+           "right really should something their there these thing things think "
+           "those through wanna where which while would yourself people".split())
+
 
 @st.cache_resource
 def load_tools():
     return WhisperModel("base", device="cpu", compute_type="int8"), threading.Lock()
+
+
+def make_post(words, niche):
+    sentences = [s for s in re.split(r"(?<=[.?!])\s+", words.strip()) if s]
+    if not sentences:
+        return " ".join(NICHES[niche])
+    hook = next((s for s in sentences if s.endswith("?") and len(s) <= 90), sentences[0])
+    rest = " ".join([s for s in sentences if s != hook][:2])
+    found = Counter(w for w in re.findall(r"[a-z]+", words.lower())
+                    if len(w) > 4 and w not in STOP)
+    tags = NICHES[niche] + ["#" + w for w, _ in found.most_common(5)]
+    tags = list(dict.fromkeys(tags))[:5]
+    return (f"{textwrap.shorten(hook, 90, placeholder='...')}\n\n{rest}\n\n"
+            f"What do you think? Tell me in the comments.\n\n{' '.join(tags)}")
 
 
 def score(first, words, length):
@@ -102,19 +131,20 @@ def home():
         st.switch_page(studio_page)
     st.markdown("""<div class="row"><b>Upload</b><span>Add a talking video in MP4, up to 100MB.</span></div>
 <div class="row"><b>Select</b><span>Mongaclip reads what is said and picks strong moments.</span></div>
-<div class="row"><b>Download</b><span>Receive tall clips with a soft blurred backdrop.</span></div>""", unsafe_allow_html=True)
+<div class="row"><b>Post</b><span>Download each clip with a ready description and hashtags.</span></div>""", unsafe_allow_html=True)
 
 
 def studio():
     st.title("The studio")
     video = st.file_uploader("Your video", type=["mp4"])
+    niche = st.selectbox("Niche of this video", list(NICHES))
     how_many = st.slider("Number of clips", 1, 3, 3)
     allowed = st.checkbox("I own this video or have permission to clip it")
     if st.button("Make my clips", type="primary", disabled=not (video and allowed)):
         if video.size > 100 * 1024 * 1024:
             st.error("Choose a video under 100MB.")
             st.stop()
-        st.session_state["clips"] = []
+        st.session_state["results"] = []
         model, lock = load_tools()
         try:
             with st.spinner("Cutting your clips. This can take several minutes."):
@@ -128,20 +158,22 @@ def studio():
                     for n, (start, end) in enumerate(chosen, 1):
                         target = os.path.join(folder, f"clip{n}.mp4")
                         cut(source, start, end, target)
+                        words = " ".join(t for s, e, t in parts if s >= start and e <= end)
                         with open(target, "rb") as file:
-                            st.session_state["clips"].append(file.read())
+                            st.session_state["results"].append((file.read(), words))
             if not chosen:
                 st.warning("No clip found. Try a longer video with more talking.")
         except Exception:
             st.error("The clips could not be made. Try a shorter video.")
-    clips = st.session_state.get("clips", [])
-    if clips:
+    results = st.session_state.get("results", [])
+    if results:
         st.subheader("Your clips")
-        for n, (column, data) in enumerate(zip(st.columns(3), clips), 1):
+        for n, (column, (data, words)) in enumerate(zip(st.columns(3), results), 1):
             with column:
                 st.video(data)
                 st.download_button(f"Download clip {n}", data,
                                    file_name=f"clip{n}.mp4", key=f"download{n}")
+                st.code(make_post(words, niche), language=None, wrap_lines=True)
 
 
 def about():
