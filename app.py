@@ -8,8 +8,8 @@ import imageio_ffmpeg
 import streamlit as st
 from faster_whisper import WhisperModel
 
-st.set_page_config(page_title="Abeeb's Clipper", page_icon="🎬", layout="centered")
-st.title("🎬 Abeeb's Clipper")
+st.set_page_config(page_title="Mongaclip", page_icon="🎬", layout="centered")
+st.title("🎬 Mongaclip")
 st.write("Upload a talking video. Get up to 3 vertical clips.")
 
 POWER = {"never", "always", "stop", "secret", "mistake", "truth", "why", "how",
