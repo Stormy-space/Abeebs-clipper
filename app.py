@@ -8,64 +8,29 @@ import imageio_ffmpeg
 import streamlit as st
 from faster_whisper import WhisperModel
 
-st.set_page_config(page_title="Mongaclip", page_icon="🎬", layout="centered")
+st.set_page_config(page_title="Mongaclip", page_icon="🎬", layout="wide")
 
-st.markdown("""
-<style>
-#MainMenu, footer, header { visibility: hidden; }
-.stApp {
-    background:
-        radial-gradient(circle at 15% 0%, rgba(255,106,136,0.22), transparent 40%),
-        radial-gradient(circle at 85% 10%, rgba(120,90,255,0.28), transparent 45%),
-        linear-gradient(180deg, #0b0b1a 0%, #12122b 100%);
-}
-.block-container { max-width: 820px; padding-top: 2.5rem; }
-h1, h2, h3, p, label, span, div { color: #f4f4fb; }
-.hero { text-align: center; padding: 28px 0 8px 0; }
-.badge {
-    display: inline-block; padding: 6px 14px; border-radius: 999px;
-    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
-    font-size: 0.85rem; letter-spacing: 0.04em; margin-bottom: 18px;
-}
-.hero h1 {
-    font-size: 3.6rem; font-weight: 800; margin: 0; line-height: 1.05;
-    background: linear-gradient(90deg, #ff6a88, #ffb199, #a18cd1);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-}
-.hero p { font-size: 1.2rem; opacity: 0.75; max-width: 560px; margin: 14px auto 0 auto; }
-.cards { display: flex; gap: 14px; margin: 26px 0 30px 0; flex-wrap: wrap; }
-.card {
-    flex: 1; min-width: 190px; padding: 18px; border-radius: 16px;
-    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
-}
-.card b { font-size: 1.05rem; }
-.card span { display: block; opacity: 0.7; font-size: 0.92rem; margin-top: 6px; }
-[data-testid="stFileUploader"] section {
-    border-radius: 16px; background: rgba(255,255,255,0.05);
-    border: 1px dashed rgba(255,255,255,0.3);
-}
-.stButton > button, .stDownloadButton > button {
-    border-radius: 12px; font-weight: 700; border: 0; padding: 0.7rem 1.4rem;
-    background: linear-gradient(90deg, #ff6a88, #a18cd1); color: white;
-    box-shadow: 0 8px 24px rgba(161,140,209,0.35);
-}
-.stButton > button:hover, .stDownloadButton > button:hover { filter: brightness(1.1); }
-.footer { text-align: center; opacity: 0.5; font-size: 0.85rem; margin: 50px 0 10px 0; }
-@media (max-width: 600px) { .hero h1 { font-size: 2.6rem; } }
-</style>
-
-<div class="hero">
-    <div class="badge">✨ AI VIDEO CLIPPING</div>
-    <h1>Mongaclip</h1>
-    <p>Turn one long talking video into scroll-stopping vertical clips.</p>
-</div>
-
-<div class="cards">
-    <div class="card"><b>1. Upload</b><span>Drop in a talking video, MP4 up to 100MB.</span></div>
-    <div class="card"><b>2. We find the hooks</b><span>The best moments are picked from what is said.</span></div>
-    <div class="card"><b>3. Download</b><span>Get tall clips with a clean blurred background.</span></div>
-</div>
-""", unsafe_allow_html=True)
+st.markdown("""<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@300;400;600&display=swap');
+.stApp { background: #08070A; }
+.block-container { max-width: 1040px; padding-top: 5rem; }
+.stApp p, .stApp label, .stApp li, .stApp button { font-family: 'Manrope', sans-serif; }
+.stApp h1, .stApp h2, .stApp h3 { font-family: 'Cormorant Garamond', serif; font-weight: 500; color: #F3EEE3; }
+.hero { display: flex; flex-wrap: wrap; gap: 56px; align-items: center; padding: 30px 0 46px; }
+.words { flex: 1 1 380px; }
+.stApp .words h1 { font-size: clamp(3rem, 7vw, 5.4rem); line-height: 1; margin: 0 0 22px; }
+.words p { color: #9A948A; font-size: 1.1rem; font-weight: 300; line-height: 1.8; max-width: 430px; }
+.frames { flex: 1 1 320px; display: flex; gap: 14px; justify-content: center; }
+.frame { width: 29%; max-width: 130px; aspect-ratio: 9/16; border: 1px solid #C9A96A55; border-radius: 4px; background: linear-gradient(170deg, #1D1922, #0C0B0F); }
+.frame.main { transform: translateY(-22px); border-color: #C9A96A; box-shadow: 0 30px 70px #C9A96A22; }
+.row { display: grid; grid-template-columns: 1fr 2fr; gap: 24px; padding: 26px 0; border-top: 1px solid #C9A96A33; }
+.row b { font-family: 'Cormorant Garamond', serif; font-size: 1.8rem; font-weight: 500; color: #C9A96A; }
+.row span { color: #9A948A; line-height: 1.8; }
+.stButton button, .stDownloadButton button { border-radius: 2px; padding: .75rem 2.2rem; border: 1px solid #C9A96A; }
+button[kind="primary"] p { color: #08070A; font-weight: 600; }
+[data-testid="stFileUploaderDropzone"] { border: 1px solid #C9A96A55; border-radius: 4px; padding: 2.2rem; }
+@media (max-width: 600px) { .row { grid-template-columns: 1fr; gap: 6px; } }
+</style>""", unsafe_allow_html=True)
 
 POWER = {"never", "always", "stop", "secret", "mistake", "truth", "why", "how",
          "best", "worst", "money", "fear", "life", "love", "change", "start",
@@ -127,45 +92,65 @@ def cut(source, start, end, target):
     ], check=True)
 
 
-video = st.file_uploader("Your video (MP4, under 100MB)", type=["mp4"])
-how_many = st.slider("How many clips?", 1, 3, 3)
-allowed = st.checkbox("I own this video or have permission to clip it")
+def home():
+    st.markdown("""<div class="hero">
+<div class="words"><h1>Your best moments, beautifully cut.</h1>
+<p>Mongaclip turns one long talking video into vertical clips ready for your audience.</p></div>
+<div class="frames"><div class="frame"></div><div class="frame main"></div><div class="frame"></div></div>
+</div>""", unsafe_allow_html=True)
+    if st.button("Open the studio", type="primary"):
+        st.switch_page(studio_page)
+    st.markdown("""<div class="row"><b>Upload</b><span>Add a talking video in MP4, up to 100MB.</span></div>
+<div class="row"><b>Select</b><span>Mongaclip reads what is said and picks strong moments.</span></div>
+<div class="row"><b>Download</b><span>Receive tall clips with a soft blurred backdrop.</span></div>""", unsafe_allow_html=True)
 
-if video and allowed and st.button("Make my clips", type="primary"):
-    if video.size > 100 * 1024 * 1024:
-        st.error("That video is too big. Please use one under 100MB.")
-        st.stop()
-    st.session_state["clips"] = []
-    model, lock = load_tools()
-    try:
-        with st.spinner("Working... this can take several minutes"):
-            with lock, tempfile.TemporaryDirectory() as folder:
-                source = os.path.join(folder, "long.mp4")
-                with open(source, "wb") as file:
-                    file.write(video.getbuffer())
-                segments, _ = model.transcribe(source)
-                parts = [(p.start, p.end, p.text.strip()) for p in segments]
-                chosen = choose(parts, how_many)
-                for n, (start, end) in enumerate(chosen, 1):
-                    target = os.path.join(folder, f"clip{n}.mp4")
-                    cut(source, start, end, target)
-                    with open(target, "rb") as file:
-                        st.session_state["clips"].append(file.read())
-        if not chosen:
-            st.warning("I couldn't find a clip. Try a longer talking video.")
-    except Exception:
-        st.error("Something went wrong. Try a shorter video.")
 
-clips = st.session_state.get("clips", [])
-if clips:
-    st.markdown("### Your clips")
-    for column, (n, data) in zip(st.columns(len(clips)), enumerate(clips, 1)):
-        with column:
-            st.video(data)
-            st.download_button(f"Download clip {n}", data,
-                               file_name=f"clip{n}.mp4", key=f"download{n}")
+def studio():
+    st.title("The studio")
+    video = st.file_uploader("Your video", type=["mp4"])
+    how_many = st.slider("Number of clips", 1, 3, 3)
+    allowed = st.checkbox("I own this video or have permission to clip it")
+    if st.button("Make my clips", type="primary", disabled=not (video and allowed)):
+        if video.size > 100 * 1024 * 1024:
+            st.error("Choose a video under 100MB.")
+            st.stop()
+        st.session_state["clips"] = []
+        model, lock = load_tools()
+        try:
+            with st.spinner("Cutting your clips. This can take several minutes."):
+                with lock, tempfile.TemporaryDirectory() as folder:
+                    source = os.path.join(folder, "long.mp4")
+                    with open(source, "wb") as file:
+                        file.write(video.getbuffer())
+                    segments, _ = model.transcribe(source)
+                    parts = [(p.start, p.end, p.text.strip()) for p in segments]
+                    chosen = choose(parts, how_many)
+                    for n, (start, end) in enumerate(chosen, 1):
+                        target = os.path.join(folder, f"clip{n}.mp4")
+                        cut(source, start, end, target)
+                        with open(target, "rb") as file:
+                            st.session_state["clips"].append(file.read())
+            if not chosen:
+                st.warning("No clip found. Try a longer video with more talking.")
+        except Exception:
+            st.error("The clips could not be made. Try a shorter video.")
+    clips = st.session_state.get("clips", [])
+    if clips:
+        st.subheader("Your clips")
+        for n, (column, data) in enumerate(zip(st.columns(3), clips), 1):
+            with column:
+                st.video(data)
+                st.download_button(f"Download clip {n}", data,
+                                   file_name=f"clip{n}.mp4", key=f"download{n}")
 
-st.markdown(
-    '<div class="footer">Mongaclip · Only clip videos you own or have permission to use.</div>',
-    unsafe_allow_html=True,
-)
+
+def about():
+    st.title("About Mongaclip")
+    st.markdown("""<div class="row"><b>What works best</b><span>One clear speaker, at least a minute of talking.</span></div>
+<div class="row"><b>How long it takes</b><span>Several minutes, depending on the length of your video.</span></div>
+<div class="row"><b>Your rights</b><span>Only upload videos you own or have permission to use.</span></div>""", unsafe_allow_html=True)
+
+
+studio_page = st.Page(studio, title="Studio", url_path="studio")
+st.navigation([st.Page(home, title="Home", default=True), studio_page,
+               st.Page(about, title="About", url_path="about")], position="top").run()
