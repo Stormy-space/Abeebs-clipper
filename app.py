@@ -9,8 +9,63 @@ import streamlit as st
 from faster_whisper import WhisperModel
 
 st.set_page_config(page_title="Mongaclip", page_icon="🎬", layout="centered")
-st.title("🎬 Mongaclip")
-st.write("Upload a talking video. Get up to 3 vertical clips.")
+
+st.markdown("""
+<style>
+#MainMenu, footer, header { visibility: hidden; }
+.stApp {
+    background:
+        radial-gradient(circle at 15% 0%, rgba(255,106,136,0.22), transparent 40%),
+        radial-gradient(circle at 85% 10%, rgba(120,90,255,0.28), transparent 45%),
+        linear-gradient(180deg, #0b0b1a 0%, #12122b 100%);
+}
+.block-container { max-width: 820px; padding-top: 2.5rem; }
+h1, h2, h3, p, label, span, div { color: #f4f4fb; }
+.hero { text-align: center; padding: 28px 0 8px 0; }
+.badge {
+    display: inline-block; padding: 6px 14px; border-radius: 999px;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+    font-size: 0.85rem; letter-spacing: 0.04em; margin-bottom: 18px;
+}
+.hero h1 {
+    font-size: 3.6rem; font-weight: 800; margin: 0; line-height: 1.05;
+    background: linear-gradient(90deg, #ff6a88, #ffb199, #a18cd1);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.hero p { font-size: 1.2rem; opacity: 0.75; max-width: 560px; margin: 14px auto 0 auto; }
+.cards { display: flex; gap: 14px; margin: 26px 0 30px 0; flex-wrap: wrap; }
+.card {
+    flex: 1; min-width: 190px; padding: 18px; border-radius: 16px;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+}
+.card b { font-size: 1.05rem; }
+.card span { display: block; opacity: 0.7; font-size: 0.92rem; margin-top: 6px; }
+[data-testid="stFileUploader"] section {
+    border-radius: 16px; background: rgba(255,255,255,0.05);
+    border: 1px dashed rgba(255,255,255,0.3);
+}
+.stButton > button, .stDownloadButton > button {
+    border-radius: 12px; font-weight: 700; border: 0; padding: 0.7rem 1.4rem;
+    background: linear-gradient(90deg, #ff6a88, #a18cd1); color: white;
+    box-shadow: 0 8px 24px rgba(161,140,209,0.35);
+}
+.stButton > button:hover, .stDownloadButton > button:hover { filter: brightness(1.1); }
+.footer { text-align: center; opacity: 0.5; font-size: 0.85rem; margin: 50px 0 10px 0; }
+@media (max-width: 600px) { .hero h1 { font-size: 2.6rem; } }
+</style>
+
+<div class="hero">
+    <div class="badge">✨ AI VIDEO CLIPPING</div>
+    <h1>Mongaclip</h1>
+    <p>Turn one long talking video into scroll-stopping vertical clips.</p>
+</div>
+
+<div class="cards">
+    <div class="card"><b>1. Upload</b><span>Drop in a talking video, MP4 up to 100MB.</span></div>
+    <div class="card"><b>2. We find the hooks</b><span>The best moments are picked from what is said.</span></div>
+    <div class="card"><b>3. Download</b><span>Get tall clips with a clean blurred background.</span></div>
+</div>
+""", unsafe_allow_html=True)
 
 POWER = {"never", "always", "stop", "secret", "mistake", "truth", "why", "how",
          "best", "worst", "money", "fear", "life", "love", "change", "start",
@@ -101,7 +156,16 @@ if video and allowed and st.button("Make my clips", type="primary"):
     except Exception:
         st.error("Something went wrong. Try a shorter video.")
 
-for n, data in enumerate(st.session_state.get("clips", []), 1):
-    st.video(data)
-    st.download_button(f"Download clip {n}", data, file_name=f"clip{n}.mp4",
-                       key=f"download{n}")
+clips = st.session_state.get("clips", [])
+if clips:
+    st.markdown("### Your clips")
+    for column, (n, data) in zip(st.columns(len(clips)), enumerate(clips, 1)):
+        with column:
+            st.video(data)
+            st.download_button(f"Download clip {n}", data,
+                               file_name=f"clip{n}.mp4", key=f"download{n}")
+
+st.markdown(
+    '<div class="footer">Mongaclip · Only clip videos you own or have permission to use.</div>',
+    unsafe_allow_html=True,
+)
