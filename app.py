@@ -107,12 +107,34 @@ def choose(parts, how_many):
     return chosen
 
 
-def cut(source, start, end, target):
+def clock(seconds):
+    ms = int(max(seconds, 0) * 1000)
+    h, ms = divmod(ms, 3600000)
+    m, ms = divmod(ms, 60000)
+    s, ms = divmod(ms, 1000)
+    return f"{h:02}:{m:02}:{s:02},{ms:03}"
+
+
+def write_captions(spoken, start, end, path):
+    inside = [w for w in spoken if w.start >= start - 0.1 and w.end <= end + 0.3]
+    with open(path, "w", encoding="utf-8") as file:
+        for number, i in enumerate(range(0, len(inside), 3), 1):
+            group = inside[i:i + 3]
+            text = "".join(w.word for w in group).strip().upper()
+            file.write(f"{number}\n{clock(group[0].start - start)} --> "
+                       f"{clock(group[-1].end - start)}\n{text}\n\n")
+
+
+def cut(source, start, end, target, subtitles=None):
     look = ("split[a][b];"
             "[a]scale=720:1280:force_original_aspect_ratio=increase,"
             "crop=720:1280,boxblur=20:3[bg];"
             "[b]scale=720:1280:force_original_aspect_ratio=decrease[fg];"
             "[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1")
+    if subtitles:
+        look += (f",subtitles=filename={subtitles}"
+                 ":fontsdir=/usr/share/fonts/truetype/dejavu"
+                 ":force_style='FontName=DejaVu Sans,FontSize=14,Bold=1,Outline=2,MarginV=60'")
     subprocess.run([
         imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error",
         "-ss", str(start), "-i", source, "-t", str(end - start + 0.3),
@@ -139,6 +161,7 @@ def studio():
     video = st.file_uploader("Your video", type=["mp4"])
     niche = st.selectbox("Niche of this video", list(NICHES))
     how_many = st.slider("Number of clips", 1, 3, 3)
+    captions = st.toggle("Add captions to the video", value=False)
     allowed = st.checkbox("I own this video or have permission to clip it")
     if st.button("Make my clips", type="primary", disabled=not (video and allowed)):
         if video.size > 100 * 1024 * 1024:
@@ -152,12 +175,18 @@ def studio():
                     source = os.path.join(folder, "long.mp4")
                     with open(source, "wb") as file:
                         file.write(video.getbuffer())
-                    segments, _ = model.transcribe(source)
+                    segments, _ = model.transcribe(source, word_timestamps=captions)
+                    segments = list(segments)
                     parts = [(p.start, p.end, p.text.strip()) for p in segments]
+                    spoken = [w for p in segments for w in (p.words or [])]
                     chosen = choose(parts, how_many)
                     for n, (start, end) in enumerate(chosen, 1):
                         target = os.path.join(folder, f"clip{n}.mp4")
-                        cut(source, start, end, target)
+                        subtitles = None
+                        if captions:
+                            subtitles = os.path.join(folder, f"clip{n}.srt")
+                            write_captions(spoken, start, end, subtitles)
+                        cut(source, start, end, target, subtitles)
                         words = " ".join(t for s, e, t in parts if s >= start and e <= end)
                         with open(target, "rb") as file:
                             st.session_state["results"].append((file.read(), words))
